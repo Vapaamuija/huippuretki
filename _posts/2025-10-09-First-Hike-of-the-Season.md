@@ -2,6 +2,10 @@
 layout: post
 title: "Example hike"
 date: 2025-10-09
+location:
+  name: "Nuuksio National Park"
+  latitude: 60.3167
+  longitude: 24.5167
 ---
 
 ![Trail view](/assets/images/book-cover-placeholder.svg)

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {%- seo -%}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      margin: 0;
+      padding: 0;
+      background-color: #f8f9fa;
+    }
+    #map {
+      height: 500px;
+      width: 100%;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .home-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: white;
+      min-height: 100vh;
+    }
+    .post-marker {
+      background: #007cba;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 3px;
+      text-decoration: none;
+      font-size: 12px;
+      display: inline-block;
+      margin: 2px;
+    }
+    .post-marker:hover {
+      background: #005a87;
+      color: white;
+      text-decoration: none;
+    }
+    .map-section {
+      margin: 40px 0;
+    }
+    .map-title {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+    .recent-posts {
+      margin-top: 40px;
+    }
+    .recent-posts h2 {
+      color: #333;
+      border-bottom: 2px solid #007cba;
+      padding-bottom: 10px;
+    }
+    .recent-posts ul {
+      list-style: none;
+      padding: 0;
+    }
+    .recent-posts li {
+      margin: 15px 0;
+      padding: 15px;
+      background-color: #f8f9fa;
+      border-radius: 5px;
+      border-left: 4px solid #007cba;
+    }
+    .recent-posts a {
+      color: #007cba;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .recent-posts a:hover {
+      text-decoration: underline;
+    }
+    .post-date {
+      display: block;
+      color: #666;
+      font-size: 0.9em;
+      margin-top: 5px;
+    }
+    .post-location {
+      display: block;
+      color: #28a745;
+      font-size: 0.9em;
+      margin-top: 5px;
+    }
+    h1 {
+      color: #333;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body>
+  <div class="home-container">
+    {{ content }}
+    
+    <div class="map-section">
+      <h2 class="map-title">🗺️ Hike Locations</h2>
+      <div id="map"></div>
+    </div>
+
+    <!-- Recent Posts Section -->
+    <div class="recent-posts">
+      <h2>Recent Hikes</h2>
+      <ul>
+        {% for post in site.posts limit:5 %}
+        <li>
+          <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+          <span class="post-date">{{ post.date | date: '%B %d, %Y' }}</span>
+          {% if post.location %}
+            <span class="post-location">📍 {{ post.location.name }}</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Initialize the map
+    const map = L.map('map').setView([60.3167, 24.5167], 6); // Center on Finland
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Get posts data from Jekyll
+    const posts = [
+      {% for post in site.posts %}
+        {% if post.location %}
+        {
+          title: "{{ post.title | escape }}",
+          url: "{{ post.url | relative_url }}",
+          date: "{{ post.date | date: '%Y-%m-%d' }}",
+          location: {
+            name: "{{ post.location.name | escape }}",
+            lat: {{ post.location.latitude }},
+            lng: {{ post.location.longitude }}
+          }
+        }{% unless forloop.last %},{% endunless %}
+        {% endif %}
+      {% endfor %}
+    ];
+
+    // Add markers for each post
+    posts.forEach(post => {
+      const marker = L.marker([post.location.lat, post.location.lng])
+        .addTo(map);
+      
+      const popupContent = `
+        <div>
+          <h3><a href="${post.url}" class="post-marker">${post.title}</a></h3>
+          <p><strong>Location:</strong> ${post.location.name}</p>
+          <p><strong>Date:</strong> ${post.date}</p>
+        </div>
+      `;
+      
+      marker.bindPopup(popupContent);
+    });
+
+    // Fit map to show all markers
+    if (posts.length > 0) {
+      const group = new L.featureGroup();
+      posts.forEach(post => {
+        group.addLayer(L.marker([post.location.lat, post.location.lng]));
+      });
+      map.fitBounds(group.getBounds().pad(0.1));
+    }
+  </script>
+</body>
+</html>
